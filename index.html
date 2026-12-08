@@ -3,159 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Calculadora</title>
-<meta name="theme-color" content="#111111">
+<title>Diario</title>
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Calculadora">
+<meta name="apple-mobile-web-app-title" content="Diario">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest-calc.json">
-<link rel="icon" href="icon-calc-192.png">
-<link rel="apple-touch-icon" href="icon-calc-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root { --bg:#fafaf7; --fg:#1d1d1b; --muted:#9a9a95; }
-  :root[data-theme="dark"] { --bg:#111111; --fg:#e8e8e3; --muted:#6b6b67; }
+  :root { --bg:#000000; --fg:#e8e8e3; --muted:#6b6b67; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
-    font-family: Georgia, 'Times New Roman', serif; transition:background .35s, color .35s; }
-  main { height:100dvh; max-width:460px; margin:0 auto; display:flex; flex-direction:column; padding:0 7vw; }
-
-  #pantalla { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding-bottom:3dvh; }
-  #peq { font-size:1.05rem; font-style:italic; color:var(--muted); min-height:1.6em; max-width:100%;
-    overflow:hidden; white-space:nowrap; }
-  #grande { font-size:3rem; line-height:1.2; white-space:nowrap; max-width:100%; text-align:center; }
-  #grande.vacio { color:var(--muted); opacity:.5; }
-
-  #teclado { display:grid; grid-template-columns:repeat(4, 1fr); padding-bottom:max(18px, env(safe-area-inset-bottom)); }
-  #teclado button { background:none; border:0; padding:0; color:var(--fg); font:inherit; font-size:1.7rem;
-    height:min(10dvh, 76px); touch-action:manipulation; transition:opacity .15s; }
-  #teclado button.f { color:var(--muted); font-size:1.35rem; }
-  #teclado button:active { opacity:.3; }
-
-  .corner { position:fixed; top:0; width:24vw; height:14dvh; z-index:30; background:transparent; border:0; padding:0; }
-  #izq { left:0; } #der { right:0; }
-  #hist { left:50%; transform:translateX(-50%); width:44vw; }
-
-  #historial { position:fixed; inset:0; z-index:20; background:var(--bg); display:none; flex-direction:column;
-    align-items:center; padding:16dvh 7vw max(14px, env(safe-area-inset-bottom)); }
-  #historial.abierto { display:flex; }
-  #lista { flex:1; width:100%; max-width:460px; overflow-y:auto; text-align:center; }
-  .item { padding:14px 0; cursor:pointer; }
-  .item .t { font-size:.72rem; letter-spacing:.12em; color:var(--muted); opacity:.8; }
-  .item .e { font-style:italic; color:var(--muted); margin-top:2px; }
-  .item .r { font-size:1.5rem; margin-top:2px; }
-  .item:active { opacity:.4; }
-  #vacio { color:var(--muted); opacity:.6; padding-top:8dvh; font-style:italic; }
-  #limpiar { background:none; border:none; color:var(--muted); font:inherit; font-size:.8rem; letter-spacing:.12em;
-    text-transform:lowercase; opacity:.55; padding:10px 18px; margin-top:6px; }
-  #limpiar:active { opacity:1; }
+  html, body {
+    margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  main {
+    height:100dvh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:0 7vw; position:relative;
+  }
+  #aviso {
+    position:fixed; top:max(24px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    font-size:.85rem; font-style:italic; letter-spacing:.12em; color:var(--muted);
+    opacity:0; transition:opacity .3s; pointer-events:none; text-align:center;
+  }
+  #aviso.visible { opacity:.85; }
+  textarea {
+    width:100%; min-height:34dvh; max-height:60dvh; background:transparent; color:var(--fg); border:none; outline:none;
+    resize:none; font:inherit; font-size:1.25rem; line-height:1.6; text-align:center; caret-color:var(--fg);
+  }
+  textarea::placeholder {
+    color:var(--muted); opacity:.45; font-style:italic;
+  }
+  /* Único botón invisible arriba al centro (historial) */
+  #historial {
+    position:fixed; top:0; left:50%; transform:translateX(-50%);
+    width:44vw; height:14dvh; z-index:10; background:transparent; border:0; padding:0;
+    cursor:pointer;
+  }
+  /* Panel de historial */
+  #panel {
+    position:fixed; inset:0; background:rgba(0,0,0,.97); color:var(--fg);
+    display:none; flex-direction:column; padding:max(24px, env(safe-area-inset-top)) 7vw max(24px, env(safe-area-inset-bottom));
+    z-index:20;
+  }
+  #panel.abierto { display:flex; }
+  #panel-cab {
+    display:flex; justify-content:space-between; align-items:center;
+    padding-bottom:1rem; border-bottom:1px solid #1a1a1a; font-size:.85rem; color:var(--muted);
+  }
+  #panel-cab button {
+    background:none; border:none; color:var(--muted); font:inherit;
+    font-size:.85rem; letter-spacing:.08em; padding:8px 12px; cursor:pointer;
+  }
+  #panel-cab button:active { color:var(--fg); }
+  #lista {
+    flex:1; overflow-y:auto; padding:1.2rem 0; display:flex; flex-direction:column; gap:1.6rem;
+  }
+  .entrada-item { border-bottom:1px solid #121212; padding-bottom:1.2rem; }
+  .entrada-fecha { font-size:.75rem; color:var(--muted); letter-spacing:.08em; margin-bottom:.45rem; }
+  .entrada-texto { font-size:1.05rem; line-height:1.6; white-space:pre-wrap; }
+  .vacio { text-align:center; color:var(--muted); font-style:italic; margin-top:25vh; }
 </style>
 </head>
 <body>
-<button class="corner" id="izq" aria-label="Tema día"></button>
-<button class="corner" id="hist" aria-label="Historial"></button>
-<button class="corner" id="der" aria-label="Tema oscuro"></button>
+
+<div id="aviso"></div>
+
+<button id="historial" aria-label="Historial"></button>
 
 <main>
-  <section id="pantalla">
-    <div id="peq"></div>
-    <div id="grande" class="vacio">0</div>
-  </section>
-  <div id="teclado">
-    <button class="f" data-k="C">C</button>
-    <button class="f" data-k="⌫">⌫</button>
-    <button class="f" data-k="%">%</button>
-    <button data-k="÷">÷</button>
-    <button data-k="7">7</button>
-    <button data-k="8">8</button>
-    <button data-k="9">9</button>
-    <button data-k="×">×</button>
-    <button data-k="4">4</button>
-    <button data-k="5">5</button>
-    <button data-k="6">6</button>
-    <button data-k="−">−</button>
-    <button data-k="1">1</button>
-    <button data-k="2">2</button>
-    <button data-k="3">3</button>
-    <button data-k="+">+</button>
-    <button class="f" data-k="±">±</button>
-    <button data-k="0">0</button>
-    <button data-k=".">.</button>
-    <button data-k="=">=</button>
-  </div>
+  <textarea id="entrada" rows="1" placeholder="escribe aquí" enterkeyhint="send" autocomplete="off" spellcheck="true"></textarea>
 </main>
 
-<div id="historial">
+<div id="panel" role="dialog" aria-label="Historial">
+  <div id="panel-cab">
+    <button id="cerrar-panel">cerrar</button>
+    <button id="compartir">compartir .txt</button>
+    <button id="borrar">borrar todo</button>
+  </div>
   <div id="lista"></div>
-  <button id="limpiar">borrar historial</button>
 </div>
 
 <script>
-/*EVAL_START*/
-function evaluar(expr) {
-  var tok = expr.match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[+−×÷%]/g) || [];
-  var i = 0;
-  function peek() { return tok[i]; }
-  function expresion() {
-    var l = termino();
-    while (peek() === '+' || peek() === '−') {
-      var op = tok[i++], r = termino();
-      var rv = r.pct ? l.v * r.v : r.v; // 200 + 10% = 220
-      l = { v: op === '+' ? l.v + rv : l.v - rv, pct: false };
-    }
-    return l;
-  }
-  function termino() {
-    var l = unario();
-    while (peek() === '×' || peek() === '÷') {
-      var op = tok[i++], r = unario();
-      l = { v: op === '×' ? l.v * r.v : l.v / r.v, pct: false };
-    }
-    return l;
-  }
-  function unario() {
-    if (peek() === '−') { i++; var u = unario(); return { v: -u.v, pct: u.pct }; }
-    if (peek() === '+') { i++; return unario(); }
-    return numero();
-  }
-  function numero() {
-    var t = tok[i++];
-    if (t === undefined || /^[+−×÷%]$/.test(t)) throw new Error('x');
-    var v = parseFloat(t), pct = false;
-    while (peek() === '%') { i++; v /= 100; pct = true; }
-    return { v: v, pct: pct };
-  }
-  var r = expresion();
-  if (i < tok.length) throw new Error('x');
-  if (!isFinite(r.v)) throw new Error('x');
-  return r.v;
-}
-function formatear(v) {
-  var s = String(Number(v.toPrecision(12)));
-  if (s === '-0') s = '0';
-  return s.charAt(0) === '-' ? '−' + s.slice(1) : s;
-}
-/*EVAL_END*/
-
 (function () {
-  var HKEY = 'calc_historial', TKEY = 'diario_tema';
-  var root = document.documentElement;
-  var meta = document.querySelector('meta[name="theme-color"]');
-  var grande = document.getElementById('grande');
-  var peq = document.getElementById('peq');
-  var panel = document.getElementById('historial');
+  var KEY = 'diario_entradas';
+  var ta = document.getElementById('entrada');
+  var avisoEl = document.getElementById('aviso');
+  var panel = document.getElementById('panel');
   var lista = document.getElementById('lista');
-  var OPS = '+−×÷';
+  var btnBorrar = document.getElementById('borrar');
+  var tAviso = null, armado = false, tBorrar = null;
 
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-
-  function setTema(t) {
-    root.setAttribute('data-theme', t);
-    meta.setAttribute('content', t === 'dark' ? '#111111' : '#fafaf7');
-    save(TKEY, t);
-  }
-  setTema(load(TKEY, 'dark'));
+  function quitar(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
   // Pantalla completa (solo si no está ya instalada como app)
   var instalada = window.matchMedia('(display-mode: fullscreen)').matches ||
@@ -170,180 +113,142 @@ function formatear(v) {
   }
   document.addEventListener('pointerdown', inmersivo, { passive: true });
 
-  document.getElementById('izq').addEventListener('click', function () { setTema('light'); });
-  document.getElementById('der').addEventListener('click', function () { setTema('dark'); });
-
-  var expr = '', evaluado = false, previa = '', historial = load(HKEY, []);
+  function ajustar() {
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.6) + 'px';
+  }
+  ta.addEventListener('input', ajustar);
 
   function pad(n) { return String(n).padStart(2, '0'); }
-  function fmtFecha(d) {
-    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  function fmt(d) {
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
-  function mostrar(s) { return s.replace(/(\d|%)([+−×÷])/g, '$1 $2 '); }
-  function sinOperadorFinal(s) { while (s && OPS.indexOf(s.charAt(s.length - 1)) > -1) s = s.slice(0, -1); return s; }
-  function tieneOperacion(s) { return /[+−×÷%]/.test(s.slice(1)); }
 
-  function ajustarTamano() {
-    var tam = 3;
-    grande.style.fontSize = tam + 'rem';
-    while (grande.scrollWidth > grande.clientWidth + 1 && tam > 1.3) {
-      tam -= 0.1;
-      grande.style.fontSize = tam + 'rem';
+  function mostrarAviso(txt, ms) {
+    clearTimeout(tAviso);
+    avisoEl.textContent = txt;
+    avisoEl.classList.add('visible');
+    tAviso = setTimeout(function () {
+      avisoEl.classList.remove('visible');
+    }, ms || 1500);
+  }
+
+  function guardarEntrada() {
+    var texto = ta.value.trim();
+    if (!texto) return;
+    var entradas = load(KEY, []);
+    entradas.push({ t: new Date().toISOString(), x: texto });
+    save(KEY, entradas);
+    ta.value = '';
+    ajustar();
+    mostrarAviso('guardado');
+  }
+
+  // Enter guarda la entrada; Shift+Enter hace salto de línea
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      guardarEntrada();
     }
-  }
-
-  function render() {
-    if (expr === '') { grande.textContent = '0'; grande.className = 'vacio'; }
-    else { grande.textContent = mostrar(expr); grande.className = ''; }
-
-    var chica = '';
-    if (evaluado) chica = mostrar(previa) + ' =';
-    else if (expr && tieneOperacion(expr)) {
-      try {
-        var p = formatear(evaluar(sinOperadorFinal(expr)));
-        if (p !== expr) chica = p;
-      } catch (e) {}
-    }
-    peq.textContent = chica;
-    ajustarTamano();
-  }
-
-  function error() {
-    grande.textContent = 'error'; grande.className = 'vacio'; grande.style.fontSize = '3rem';
-    setTimeout(render, 900);
-  }
-
-  function pulsar(k) {
-    var ultimo = expr.charAt(expr.length - 1);
-    var esOp = OPS.indexOf(ultimo) > -1 && expr !== '';
-
-    if (/^[0-9]$/.test(k) || k === '.') {
-      if (evaluado) { expr = ''; evaluado = false; ultimo = ''; }
-      if (ultimo === '%') return;
-      var seg = expr.match(/[0-9.]*$/)[0];
-      if (k === '.') {
-        if (seg.indexOf('.') > -1) return;
-        expr += seg === '' ? '0.' : '.';
-      } else if (seg === '0') {
-        expr = expr.slice(0, -1) + k;
-      } else {
-        expr += k;
-      }
-    } else if (OPS.indexOf(k) > -1) {
-      evaluado = false;
-      if (expr === '') { if (k === '−') expr = '−'; }
-      else if (expr === '−') { /* nada */ }
-      else if (esOp) {
-        if (k === '−' && (ultimo === '×' || ultimo === '÷')) expr += k;
-        else expr = expr.slice(0, -1) + k;
-      } else expr += k;
-    } else if (k === '%') {
-      evaluado = false;
-      if (/[0-9]/.test(ultimo)) expr += '%';
-    } else if (k === '±') {
-      evaluado = false;
-      if (!/[0-9.]$/.test(expr)) return;
-      var m = expr.match(/[0-9.]+(?:e[+-]?\d+)?$/);
-      var i = expr.length - m[0].length, prev = expr.charAt(i - 1), antes = expr.charAt(i - 2);
-      if (i === 0) expr = '−' + expr;
-      else if (prev === '−' && (i - 1 === 0 || OPS.indexOf(antes) > -1)) expr = expr.slice(0, i - 1) + expr.slice(i);
-      else if (prev === '−') expr = expr.slice(0, i - 1) + '+' + expr.slice(i);
-      else if (prev === '+') expr = expr.slice(0, i - 1) + '−' + expr.slice(i);
-      else expr = expr.slice(0, i) + '−' + expr.slice(i);
-    } else if (k === 'C') {
-      expr = ''; evaluado = false; previa = '';
-    } else if (k === '⌫') {
-      evaluado = false;
-      expr = expr.slice(0, -1);
-    } else if (k === '=') {
-      var e = sinOperadorFinal(expr);
-      if (!e || evaluado) return;
-      var r;
-      try { r = formatear(evaluar(e)); } catch (err) { error(); return; }
-      if (tieneOperacion(e)) {
-        historial.unshift({ t: new Date().toISOString(), e: e, r: r });
-        if (historial.length > 200) historial.length = 200;
-        save(HKEY, historial);
-      }
-      previa = e; expr = r; evaluado = true;
-    }
-    render();
-  }
-
-  document.getElementById('teclado').addEventListener('click', function (ev) {
-    var b = ev.target.closest('button');
-    if (!b) return;
-    try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) {}
-    pulsar(b.getAttribute('data-k'));
   });
 
-  var MAPA = { '*': '×', '/': '÷', '-': '−', 'x': '×', 'X': '×', ',': '.', 'Enter': '=', '=': '=',
-               'Backspace': '⌫', 'Delete': 'C', '+': '+', '%': '%', '.': '.' };
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Escape') { if (panel.classList.contains('abierto')) cerrar(); else pulsar('C'); return; }
-    if (panel.classList.contains('abierto')) return;
-    var k = /^[0-9]$/.test(e.key) ? e.key : MAPA[e.key];
-    if (k) { e.preventDefault(); pulsar(k); }
-  });
+  function formatearEntrada(e) {
+    if (e.x) return e.x;
+    var s = 'A. Antecedentes: ' + e.a + '\nB. Conducta: ' + e.b + '\nC. Consecuencias: ' + e.c;
+    if (e.d) s += '\nAdicional: ' + e.d;
+    return s;
+  }
 
-  // Historial (botón invisible arriba al centro)
-  function pintarLista() {
-    if (!historial.length) { lista.innerHTML = '<div id="vacio">sin historial</div>'; return; }
+  function renderHistorial() {
+    var entradas = load(KEY, []);
     lista.innerHTML = '';
-    historial.forEach(function (h, i) {
-      var d = document.createElement('div');
-      d.className = 'item'; d.setAttribute('data-i', i);
-      var t = document.createElement('div'); t.className = 't'; t.textContent = fmtFecha(new Date(h.t));
-      var e = document.createElement('div'); e.className = 'e'; e.textContent = mostrar(h.e) + ' =';
-      var r = document.createElement('div'); r.className = 'r'; r.textContent = h.r;
-      d.appendChild(t); d.appendChild(e); d.appendChild(r);
-      lista.appendChild(d);
-    });
-  }
-  function abrir() { pintarLista(); panel.classList.add('abierto'); lista.scrollTop = 0; }
-  function cerrar() { panel.classList.remove('abierto'); armado = false; limpiar.textContent = 'borrar historial'; }
-
-  document.getElementById('hist').addEventListener('click', function () {
-    if (panel.classList.contains('abierto')) cerrar(); else abrir();
-  });
-
-  // Tocar un resultado del historial lo reutiliza
-  lista.addEventListener('click', function (ev) {
-    var it = ev.target.closest('.item');
-    if (!it) return;
-    var r = historial[+it.getAttribute('data-i')].r;
-    var ultimo = expr.charAt(expr.length - 1);
-    if (expr === '' || evaluado) { expr = r; evaluado = false; }
-    else if (OPS.indexOf(ultimo) > -1) expr += r;
-    else expr = r;
-    cerrar(); render();
-  });
-
-  // Borrar historial: dos toques
-  var limpiar = document.getElementById('limpiar'), armado = false, tLimpiar = null;
-  limpiar.addEventListener('click', function () {
-    if (!historial.length) return;
-    if (!armado) {
-      armado = true; limpiar.textContent = 'toca otra vez para borrar';
-      tLimpiar = setTimeout(function () { armado = false; limpiar.textContent = 'borrar historial'; }, 3000);
+    if (!entradas.length) {
+      var vacio = document.createElement('div');
+      vacio.className = 'vacio';
+      vacio.textContent = 'aún no hay entradas';
+      lista.appendChild(vacio);
       return;
     }
-    clearTimeout(tLimpiar); armado = false;
-    historial = []; save(HKEY, historial);
-    limpiar.textContent = 'borrar historial';
-    pintarLista();
+    entradas.slice().reverse().forEach(function (e) {
+      var item = document.createElement('div');
+      item.className = 'entrada-item';
+      var fecha = document.createElement('div');
+      fecha.className = 'entrada-fecha';
+      fecha.textContent = fmt(new Date(e.t));
+      var texto = document.createElement('div');
+      texto.className = 'entrada-texto';
+      texto.textContent = formatearEntrada(e);
+      item.appendChild(fecha);
+      item.appendChild(texto);
+      lista.appendChild(item);
+    });
+  }
+
+  // Abrir historial con el único botón invisible (arriba al centro)
+  document.getElementById('historial').addEventListener('click', function () {
+    renderHistorial();
+    panel.classList.add('abierto');
   });
 
-  window.addEventListener('resize', ajustarTamano);
-  render();
+  document.getElementById('cerrar-panel').addEventListener('click', function () {
+    panel.classList.remove('abierto');
+    clearTimeout(tBorrar);
+    armado = false;
+    btnBorrar.textContent = 'borrar todo';
+  });
 
-  // Service worker: permite instalar y usar sin internet
+  // Compartir como archivo .txt desde el historial
+  document.getElementById('compartir').addEventListener('click', function () {
+    var entradas = load(KEY, []);
+    if (!entradas.length) return;
+    var txt = entradas.map(function (e) {
+      return '[' + fmt(new Date(e.t)) + ']\n' + formatearEntrada(e);
+    }).join('\n\n') + '\n';
+
+    var h = new Date();
+    var nombre = 'diario-' + h.getFullYear() + '-' + pad(h.getMonth() + 1) + '-' + pad(h.getDate()) + '.txt';
+    var file = null;
+    try { file = new File([txt], nombre, { type: 'text/plain' }); } catch (e) {}
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(function () {});
+    } else {
+      var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    }
+  });
+
+  // Borrar todo desde el historial (pide confirmar con doble toque)
+  btnBorrar.addEventListener('click', function () {
+    if (!load(KEY, []).length) return;
+    if (!armado) {
+      armado = true;
+      btnBorrar.textContent = 'confirmar borrado';
+      tBorrar = setTimeout(function () {
+        armado = false;
+        btnBorrar.textContent = 'borrar todo';
+      }, 3000);
+      return;
+    }
+    clearTimeout(tBorrar);
+    armado = false;
+    btnBorrar.textContent = 'borrar todo';
+    quitar(KEY);
+    renderHistorial();
+  });
+
+  // Tocar cualquier parte de la pantalla enfoca el campo de escritura
+  document.querySelector('main').addEventListener('click', function () { ta.focus(); });
+
+  ajustar();
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
-        reg.update();
-      }).catch(function () {});
+      navigator.serviceWorker.register('sw.js').catch(function () {});
     });
   }
 })();
