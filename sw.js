@@ -2,7 +2,7 @@
 // Estrategia: primero internet (así siempre ves la última versión) y,
 // si no hay conexión, usa la copia guardada. Ya no hace falta subir VERSION
 // en cada cambio; solo cámbiala si quieres limpiar el caché viejo.
-var VERSION = 'diario-v3';
+var VERSION = 'diario-v4';
 var ARCHIVOS = [
   './',
   './index.html',
