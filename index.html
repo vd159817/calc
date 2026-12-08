@@ -3,50 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Diario</title>
+<title>Calculadora</title>
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Diario">
+<meta name="apple-mobile-web-app-title" content="Calculadora">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root { --bg:#000000; --fg:#e8e8e3; --muted:#6b6b67; }
+  :root { --bg:#000000; --fg:#e8e8e3; --muted:#6b6b67; --line:#121212; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body {
     margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
     font-family: Georgia, 'Times New Roman', serif;
+    user-select:none;
   }
-  main {
-    height:100dvh; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; padding:0 7vw; position:relative;
-  }
-  #aviso {
-    position:fixed; top:max(24px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-    font-size:.85rem; font-style:italic; letter-spacing:.12em; color:var(--muted);
-    opacity:0; transition:opacity .3s; pointer-events:none; text-align:center;
-  }
-  #aviso.visible { opacity:.85; }
-  textarea {
-    width:100%; min-height:34dvh; max-height:60dvh; background:transparent; color:var(--fg); border:none; outline:none;
-    resize:none; font:inherit; font-size:1.25rem; line-height:1.6; text-align:center; caret-color:var(--fg);
-  }
-  textarea::placeholder {
-    color:var(--muted); opacity:.45; font-style:italic;
-  }
+
   /* Único botón invisible arriba al centro (historial) */
   #historial {
     position:fixed; top:0; left:50%; transform:translateX(-50%);
-    width:44vw; height:14dvh; z-index:10; background:transparent; border:0; padding:0;
+    width:44vw; height:13dvh; z-index:10; background:transparent; border:0; padding:0;
     cursor:pointer;
   }
+
+  main {
+    height:100dvh; display:flex; flex-direction:column; justify-content:flex-end;
+    padding:max(20px, env(safe-area-inset-top)) 6vw max(24px, env(safe-area-inset-bottom));
+  }
+
+  /* Pantalla de resultados */
+  #visor {
+    flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end;
+    padding:0 2vw 1.6rem; min-height:0; overflow:hidden;
+  }
+  #expresion {
+    font-size:1.1rem; font-style:italic; color:var(--muted); letter-spacing:.05em;
+    min-height:1.5em; text-align:right; word-break:break-all;
+  }
+  #resultado {
+    font-size:3.4rem; line-height:1.15; font-variant-numeric:tabular-nums;
+    text-align:right; color:var(--fg); margin-top:.35rem;
+    word-break:break-all; transition:font-size .15s;
+  }
+
+  /* Teclado minimalista */
+  #teclado {
+    display:grid; grid-template-columns:repeat(4, 1fr);
+    border-top:1px solid var(--line);
+  }
+  .tecla {
+    height:11.5dvh; max-height:84px; background:transparent; border:none;
+    color:var(--fg); font:inherit; font-size:1.55rem; font-variant-numeric:tabular-nums;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:opacity .12s, transform .08s;
+  }
+  .tecla:active { opacity:.35; transform:scale(.95); }
+  .tecla.op { color:var(--muted); font-style:italic; }
+  .tecla.igual { font-style:italic; }
+
   /* Panel de historial */
   #panel {
     position:fixed; inset:0; background:rgba(0,0,0,.97); color:var(--fg);
-    display:none; flex-direction:column; padding:max(24px, env(safe-area-inset-top)) 7vw max(24px, env(safe-area-inset-bottom));
-    z-index:20;
+    display:none; flex-direction:column;
+    padding:max(24px, env(safe-area-inset-top)) 7vw max(24px, env(safe-area-inset-bottom));
+    z-index:20; user-select:text;
   }
   #panel.abierto { display:flex; }
   #panel-cab {
@@ -59,42 +81,78 @@
   }
   #panel-cab button:active { color:var(--fg); }
   #lista {
-    flex:1; overflow-y:auto; padding:1.2rem 0; display:flex; flex-direction:column; gap:1.6rem;
+    flex:1; overflow-y:auto; padding:1.2rem 0; display:flex; flex-direction:column; gap:1.3rem;
   }
-  .entrada-item { border-bottom:1px solid #121212; padding-bottom:1.2rem; }
-  .entrada-fecha { font-size:.75rem; color:var(--muted); letter-spacing:.08em; margin-bottom:.45rem; }
-  .entrada-texto { font-size:1.05rem; line-height:1.6; white-space:pre-wrap; }
+  .calc-item {
+    border-bottom:1px solid var(--line); padding-bottom:1rem;
+    text-align:right; cursor:pointer;
+  }
+  .calc-item:active { opacity:.6; }
+  .calc-fecha { font-size:.72rem; color:var(--muted); letter-spacing:.08em; margin-bottom:.3rem; text-align:left; }
+  .calc-op { font-size:.95rem; font-style:italic; color:var(--muted); }
+  .calc-res { font-size:1.35rem; font-variant-numeric:tabular-nums; margin-top:.15rem; }
   .vacio { text-align:center; color:var(--muted); font-style:italic; margin-top:25vh; }
 </style>
 </head>
 <body>
 
-<div id="aviso"></div>
-
 <button id="historial" aria-label="Historial"></button>
 
 <main>
-  <textarea id="entrada" rows="1" placeholder="escribe aquí" enterkeyhint="send" autocomplete="off" spellcheck="true"></textarea>
+  <div id="visor">
+    <div id="expresion"></div>
+    <div id="resultado">0</div>
+  </div>
+
+  <div id="teclado">
+    <button class="tecla op" data-accion="limpiar">C</button>
+    <button class="tecla op" data-accion="borrar">⌫</button>
+    <button class="tecla op" data-val="%">%</button>
+    <button class="tecla op" data-val="÷">÷</button>
+
+    <button class="tecla" data-val="7">7</button>
+    <button class="tecla" data-val="8">8</button>
+    <button class="tecla" data-val="9">9</button>
+    <button class="tecla op" data-val="×">×</button>
+
+    <button class="tecla" data-val="4">4</button>
+    <button class="tecla" data-val="5">5</button>
+    <button class="tecla" data-val="6">6</button>
+    <button class="tecla op" data-val="−">−</button>
+
+    <button class="tecla" data-val="1">1</button>
+    <button class="tecla" data-val="2">2</button>
+    <button class="tecla" data-val="3">3</button>
+    <button class="tecla op" data-val="+">+</button>
+
+    <button class="tecla op" data-accion="signo">±</button>
+    <button class="tecla" data-val="0">0</button>
+    <button class="tecla" data-val=".">.</button>
+    <button class="tecla igual" data-accion="calcular">=</button>
+  </div>
 </main>
 
 <div id="panel" role="dialog" aria-label="Historial">
   <div id="panel-cab">
-    <button id="cerrar-panel">cerrar</button>
-    <button id="compartir">compartir .txt</button>
-    <button id="borrar">borrar todo</button>
+    <button id="cerrar-panel" type="button">cerrar</button>
+    <button id="compartir" type="button">compartir .txt</button>
+    <button id="borrar" type="button">borrar todo</button>
   </div>
   <div id="lista"></div>
 </div>
 
 <script>
 (function () {
-  var KEY = 'diario_entradas';
-  var ta = document.getElementById('entrada');
-  var avisoEl = document.getElementById('aviso');
+  var KEY = 'calc_historial';
+  var expEl = document.getElementById('expresion');
+  var resEl = document.getElementById('resultado');
   var panel = document.getElementById('panel');
   var lista = document.getElementById('lista');
   var btnBorrar = document.getElementById('borrar');
-  var tAviso = null, armado = false, tBorrar = null;
+
+  var expr = '';
+  var recienCalculado = false;
+  var armado = false, tBorrar = null;
 
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -113,78 +171,197 @@
   }
   document.addEventListener('pointerdown', inmersivo, { passive: true });
 
-  function ajustar() {
-    ta.style.height = 'auto';
-    ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.6) + 'px';
-  }
-  ta.addEventListener('input', ajustar);
-
   function pad(n) { return String(n).padStart(2, '0'); }
-  function fmt(d) {
+  function fmtFecha(d) {
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
-  function mostrarAviso(txt, ms) {
-    clearTimeout(tAviso);
-    avisoEl.textContent = txt;
-    avisoEl.classList.add('visible');
-    tAviso = setTimeout(function () {
-      avisoEl.classList.remove('visible');
-    }, ms || 1500);
+  function esOperador(c) { return ['+', '−', '×', '÷'].indexOf(c) !== -1; }
+
+  function ajustarTamano(texto) {
+    var len = texto.length;
+    if (len > 14) resEl.style.fontSize = '2.1rem';
+    else if (len > 10) resEl.style.fontSize = '2.7rem';
+    else resEl.style.fontSize = '3.4rem';
   }
 
-  function guardarEntrada() {
-    var texto = ta.value.trim();
-    if (!texto) return;
-    var entradas = load(KEY, []);
-    entradas.push({ t: new Date().toISOString(), x: texto });
-    save(KEY, entradas);
-    ta.value = '';
-    ajustar();
-    mostrarAviso('guardado');
+  function actualizarVisor(val) {
+    var mostrar = val !== undefined ? val : (expr || '0');
+    resEl.textContent = mostrar;
+    ajustarTamano(mostrar);
   }
 
-  // Enter guarda la entrada; Shift+Enter hace salto de línea
-  ta.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      guardarEntrada();
+  function agregar(val) {
+    if (recienCalculado) {
+      if (esOperador(val) || val === '%') {
+        recienCalculado = false;
+      } else {
+        expr = '';
+        expEl.textContent = '';
+        recienCalculado = false;
+      }
     }
+
+    var ultimo = expr.slice(-1);
+
+    if (esOperador(val)) {
+      if (!expr && val !== '−') return;
+      if (esOperador(ultimo)) {
+        expr = expr.slice(0, -1) + val;
+        actualizarVisor();
+        return;
+      }
+    }
+
+    if (val === '.') {
+      var partes = expr.split(/[+−×÷]/);
+      var actual = partes[partes.length - 1];
+      if (actual.indexOf('.') !== -1) return;
+      if (!actual) expr += '0';
+    }
+
+    if (val === '%' && (!expr || esOperador(ultimo))) return;
+
+    expr += val;
+    actualizarVisor();
+  }
+
+  function limpiar() {
+    expr = '';
+    expEl.textContent = '';
+    recienCalculado = false;
+    actualizarVisor('0');
+  }
+
+  function borrarUltimo() {
+    if (recienCalculado) { limpiar(); return; }
+    expr = expr.slice(0, -1);
+    actualizarVisor();
+  }
+
+  function cambiarSigno() {
+    if (!expr) return;
+    var match = expr.match(/([0-9.]+)$/);
+    if (!match) return;
+    var num = match[1];
+    var inicio = expr.slice(0, -num.length);
+    if (inicio.endsWith('−') && (inicio.length === 1 || esOperador(inicio.slice(-2, -1)))) {
+      expr = inicio.slice(0, -1) + num;
+    } else {
+      expr = inicio + '−' + num;
+    }
+    actualizarVisor();
+  }
+
+  function calcular() {
+    if (!expr) return;
+    var limpia = expr.replace(/[+−×÷]+$/, '');
+    if (!limpia) return;
+
+    var jsExpr = limpia
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/−/g, '-')
+      .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+
+    if (!/^[0-9+\-*/().\s]+$/.test(jsExpr)) return;
+
+    try {
+      var raw = Function('"use strict"; return (' + jsExpr + ')')();
+      if (!isFinite(raw) || isNaN(raw)) {
+        expEl.textContent = limpia;
+        actualizarVisor('error');
+        expr = '';
+        recienCalculado = true;
+        return;
+      }
+      var res = String(Math.round(raw * 1e10) / 1e10);
+      expEl.textContent = limpia;
+      actualizarVisor(res);
+
+      if (limpia !== res) {
+        var hist = load(KEY, []);
+        hist.push({ t: new Date().toISOString(), op: limpia, res: res });
+        save(KEY, hist);
+      }
+
+      expr = res;
+      recienCalculado = true;
+    } catch (e) {
+      actualizarVisor('error');
+      expr = '';
+      recienCalculado = true;
+    }
+  }
+
+  document.getElementById('teclado').addEventListener('click', function (e) {
+    var btn = e.target.closest('.tecla');
+    if (!btn) return;
+    var ac = btn.dataset.accion;
+    if (ac === 'limpiar') limpiar();
+    else if (ac === 'borrar') borrarUltimo();
+    else if (ac === 'signo') cambiarSigno();
+    else if (ac === 'calcular') calcular();
+    else if (btn.dataset.val) agregar(btn.dataset.val);
   });
 
-  function formatearEntrada(e) {
-    if (e.x) return e.x;
-    var s = 'A. Antecedentes: ' + e.a + '\nB. Conducta: ' + e.b + '\nC. Consecuencias: ' + e.c;
-    if (e.d) s += '\nAdicional: ' + e.d;
-    return s;
-  }
+  // Soporte teclado físico
+  document.addEventListener('keydown', function (e) {
+    if (panel.classList.contains('abierto')) return;
+    if (/^[0-9.]$/.test(e.key)) agregar(e.key);
+    else if (e.key === '+') agregar('+');
+    else if (e.key === '-') agregar('−');
+    else if (e.key === '*') agregar('×');
+    else if (e.key === '/') { e.preventDefault(); agregar('÷'); }
+    else if (e.key === '%') agregar('%');
+    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcular(); }
+    else if (e.key === 'Backspace') borrarUltimo();
+    else if (e.key === 'Escape') limpiar();
+  });
 
   function renderHistorial() {
-    var entradas = load(KEY, []);
+    var hist = load(KEY, []);
     lista.innerHTML = '';
-    if (!entradas.length) {
+    if (!hist.length) {
       var vacio = document.createElement('div');
       vacio.className = 'vacio';
-      vacio.textContent = 'aún no hay entradas';
+      vacio.textContent = 'aún no hay cálculos';
       lista.appendChild(vacio);
       return;
     }
-    entradas.slice().reverse().forEach(function (e) {
-      var item = document.createElement('div');
-      item.className = 'entrada-item';
+    hist.slice().reverse().forEach(function (item) {
+      var card = document.createElement('div');
+      card.className = 'calc-item';
+
       var fecha = document.createElement('div');
-      fecha.className = 'entrada-fecha';
-      fecha.textContent = fmt(new Date(e.t));
-      var texto = document.createElement('div');
-      texto.className = 'entrada-texto';
-      texto.textContent = formatearEntrada(e);
-      item.appendChild(fecha);
-      item.appendChild(texto);
-      lista.appendChild(item);
+      fecha.className = 'calc-fecha';
+      fecha.textContent = fmtFecha(new Date(item.t));
+
+      var op = document.createElement('div');
+      op.className = 'calc-op';
+      op.textContent = item.op + ' =';
+
+      var res = document.createElement('div');
+      res.className = 'calc-res';
+      res.textContent = item.res;
+
+      card.appendChild(fecha);
+      card.appendChild(op);
+      card.appendChild(res);
+
+      // Tocar un resultado guardado lo reutiliza en la calculadora
+      card.addEventListener('click', function () {
+        expr = item.res;
+        expEl.textContent = '';
+        recienCalculado = false;
+        actualizarVisor();
+        panel.classList.remove('abierto');
+      });
+
+      lista.appendChild(card);
     });
   }
 
-  // Abrir historial con el único botón invisible (arriba al centro)
   document.getElementById('historial').addEventListener('click', function () {
     renderHistorial();
     panel.classList.add('abierto');
@@ -197,16 +374,15 @@
     btnBorrar.textContent = 'borrar todo';
   });
 
-  // Compartir como archivo .txt desde el historial
   document.getElementById('compartir').addEventListener('click', function () {
-    var entradas = load(KEY, []);
-    if (!entradas.length) return;
-    var txt = entradas.map(function (e) {
-      return '[' + fmt(new Date(e.t)) + ']\n' + formatearEntrada(e);
-    }).join('\n\n') + '\n';
+    var hist = load(KEY, []);
+    if (!hist.length) return;
+    var txt = hist.map(function (h) {
+      return '[' + fmtFecha(new Date(h.t)) + '] ' + h.op + ' = ' + h.res;
+    }).join('\n') + '\n';
 
-    var h = new Date();
-    var nombre = 'diario-' + h.getFullYear() + '-' + pad(h.getMonth() + 1) + '-' + pad(h.getDate()) + '.txt';
+    var d = new Date();
+    var nombre = 'calculos-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.txt';
     var file = null;
     try { file = new File([txt], nombre, { type: 'text/plain' }); } catch (e) {}
 
@@ -222,7 +398,6 @@
     }
   });
 
-  // Borrar todo desde el historial (pide confirmar con doble toque)
   btnBorrar.addEventListener('click', function () {
     if (!load(KEY, []).length) return;
     if (!armado) {
@@ -240,11 +415,6 @@
     quitar(KEY);
     renderHistorial();
   });
-
-  // Tocar cualquier parte de la pantalla enfoca el campo de escritura
-  document.querySelector('main').addEventListener('click', function () { ta.focus(); });
-
-  ajustar();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
