@@ -1,16 +1,10 @@
-// Service worker del Diario y la Calculadora.
+// Service worker de la Calculadora.
 // Estrategia: primero internet (así siempre ves la última versión) y,
-// si no hay conexión, usa la copia guardada. Ya no hace falta subir VERSION
-// en cada cambio; solo cámbiala si quieres limpiar el caché viejo.
-var VERSION = 'diario-v4';
+// si no hay conexión, usa la copia guardada.
+var VERSION = 'calc-v5';
 var ARCHIVOS = [
   './',
   './index.html',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-maskable-512.png',
-  './calculadora.html',
   './manifest-calc.json',
   './icon-calc-192.png',
   './icon-calc-512.png',
@@ -19,7 +13,6 @@ var ARCHIVOS = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
-    // Un archivo que falte no debe romper la instalación
     return Promise.all(ARCHIVOS.map(function (a) { return c.add(a).catch(function () {}); }));
   }));
   self.skipWaiting();
@@ -39,7 +32,6 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(function (resp) {
-      // Guarda copia fresca para cuando no haya internet
       if (resp && resp.ok && resp.type === 'basic') {
         var copia = resp.clone();
         caches.open(VERSION).then(function (c) { c.put(e.request, copia); });
